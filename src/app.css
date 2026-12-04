@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-sans/700-italic.css';
+@import '@fontsource/comic-neue/400.css';
+@import '@fontsource/comic-neue/700.css';
+@import '@fontsource/comic-neue/400-italic.css';
+@import '@fontsource/comic-neue/700-italic.css';
+@import '@fontsource/bangers/400.css';
+@import '@fontsource/patrick-hand/400.css';
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/700.css';
+
+/*
+ * OpenMangaCanvas theme: cool slate surfaces, teal accent.
+ * Use the semantic tokens below (bg-surface, text-muted, bg-brand ...) rather than raw palette classes,
+ * so the look stays consistent across the app.
+ */
+@theme {
+	--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+	--color-ink: #0b0f12; /* page background */
+	--color-surface: #11171b; /* panels, sidebars */
+	--color-surface-2: #182026; /* raised: cards, inputs */
+	--color-surface-3: #222c33; /* hover, selected rows */
+	--color-line: #29343b; /* borders */
+	--color-line-strong: #3b4952;
+	--color-fg: #edf3f5; /* main text */
+	--color-muted: #93a4ad; /* secondary text */
+	--color-faint: #66777f; /* placeholder, disabled */
+
+	--color-brand: #0f766e; /* primary buttons */
+	--color-brand-hover: #0d9488;
+	--color-brand-press: #115e59;
+	--color-brand-soft: #0d2a2a; /* tinted backgrounds */
+	--color-brand-text: #2dd4bf; /* teal text on dark */
+	--color-on-brand: #ffffff;
+
+	--color-ok: #34d399;
+	--color-warn: #fbbf24;
+	--color-danger: #f87171;
+	--color-danger-soft: #3a1114; /* error banners */
+
+	--radius-pill: 9999px;
+	--shadow-pop: 0 12px 40px rgb(0 0 0 / 0.55);
+}
+
+html,
+body {
+	height: 100%;
+	background: var(--color-ink);
+	color: var(--color-fg);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+body {
+	margin: 0;
+}
+
+::selection {
+	background: var(--color-brand);
+	color: #fff;
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--color-line-strong) transparent;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-brand-hover);
+	outline-offset: 2px;
+}
+
+@layer components {
+	/* Buttons */
+	.btn {
+		@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+	}
+	.btn-primary {
+		@apply bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-press;
+	}
+	.btn-light {
+		@apply bg-fg text-ink hover:bg-white;
+	}
+	.btn-ghost {
+		@apply border border-line bg-transparent text-fg hover:bg-surface-3;
+	}
+	.btn-quiet {
+		@apply bg-surface-2 text-fg hover:bg-surface-3;
+	}
+	.btn-danger {
+		@apply border border-red-900 bg-transparent text-danger hover:bg-danger-soft;
+	}
+	.btn-sm {
+		@apply px-3 py-1.5 text-xs;
+	}
+	.btn-icon {
+		@apply inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40;
+	}
+	.btn-icon.is-active {
+		@apply bg-brand text-on-brand hover:bg-brand-hover;
+	}
+
+	/* Form controls */
+	.field {
+		@apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg placeholder:text-faint focus:border-brand-hover focus:outline-none;
+	}
+	.label {
+		@apply mb-1 block text-xs font-medium text-muted;
+	}
+	.card {
+		@apply rounded-2xl border border-line bg-surface;
+	}
+	.chip {
+		@apply inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs text-muted;
+	}
+	.chip.is-active {
+		@apply border-brand bg-brand-soft text-brand-text;
+	}
+	.section-title {
+		@apply text-xs font-semibold tracking-wider text-muted uppercase;
+	}
+	/* Sentence-case label above a heading on the site pages */
+	.eyebrow {
+		@apply text-sm font-medium text-muted;
+	}
+
+	/* Touch screens: a finger needs a bigger target than a mouse pointer does. */
+	@media (pointer: coarse) {
+		.btn {
+			min-height: 2.75rem;
+		}
+		.btn-sm {
+			min-height: 2.5rem;
+			padding-inline: 0.875rem;
+			font-size: 0.8125rem;
+		}
+		.btn-icon {
+			min-width: 2.5rem;
+			min-height: 2.5rem;
+		}
+		.chip {
+			min-height: 2rem;
+		}
+	}
+}
+
+/* Double-tap zoom gets in the way of tapping controls quickly. Pinch zoom still works. */
+html {
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Outside any layer on purpose, so these win over the text-size and height utilities on the
+ * individual controls.
+ */
+@media (pointer: coarse) {
+	/* iOS Safari zooms the whole page when a focused field's text is smaller than 16px. */
+	input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='file']),
+	select,
+	textarea {
+		font-size: 1rem;
+	}
+	input[type='checkbox']:not(.sr-only),
+	input[type='radio']:not(.sr-only) {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	input[type='range'] {
+		min-height: 1.75rem;
+	}
+}
+
+/* Range inputs in the brand colour */
+input[type='range'] {
+	accent-color: var(--color-brand-hover);
+}
+input[type='checkbox'],
+input[type='radio'] {
+	accent-color: var(--color-brand);
+}
+
+/* Plain page ground for the marketing and auth pages; the comic art carries the colour */
+.omc-backdrop {
+	background: var(--color-ink);
+	position: relative;
+}
+
+.headline {
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	line-height: 1.05;
+	text-wrap: balance;
+}
