@@ -513,7 +513,7 @@ export async function generateStoryPage(manager: GenerationManager, opts: StoryO
 
 	let reply: StoryResponse;
 	try {
-		reply = await api.post<StoryResponse>(ROUTES.story, request, { timeoutMs: STORY_TIMEOUT_MS });
+		reply = await api.post<StoryResponse>(ROUTES.story, request, { timeoutMs: STORY_TIMEOUT_MS, keys: true });
 	} catch (err) {
 		manager.creditsChanged();
 		return stop(describeFailure(err));

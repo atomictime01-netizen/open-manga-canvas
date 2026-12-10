@@ -209,3 +209,39 @@ export function llmPlannerFromEnv(): StoryPlanner | null {
 	if (!apiKey) return null;
 	return createLlmPlanner({ apiKey, model: env('OMC_STORY_MODEL') ?? DEFAULT_STORY_MODEL, baseUrl: env('ANTHROPIC_BASE_URL') });
 }
+
+/**
+ * A planner that runs on the user's own Anthropic key. Unlike the server's planner it does not
+ * fall back silently: a refused key or an empty balance is reported, so the user can fix it.
+ * Always calls api.anthropic.com, never the operator's ANTHROPIC_BASE_URL proxy.
+ */
+export function userKeyPlanner(apiKey: string): StoryPlanner {
+	return {
+		name: 'llm-user',
+		async plan(request, signal) {
+			try {
+				return await requestPlanFromClaude(request, { apiKey, model: env('OMC_STORY_MODEL') ?? DEFAULT_STORY_MODEL }, signal);
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				const status = /answered (\d{3})/.exec(message)?.[1];
+				throw new StoryPlannerError(
+					status === '401'
+						? 'Anthropic did not accept your API key. Check it in API keys.'
+						: status === '402' || /credit balance/i.test(message)
+							? 'Your Anthropic account has no credit left.'
+							: status === '429'
+								? 'Anthropic is rate limiting your key. Try again in a moment.'
+								: `Claude could not plan the story with your key: ${message.replace(/sk-ant-[A-Za-z0-9_-]+/g, '[key]').slice(0, 300)}`
+				);
+			}
+		}
+	};
+}
+
+/** A planning failure with a message meant for the user. */
+export class StoryPlannerError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'StoryPlannerError';
+	}
+}

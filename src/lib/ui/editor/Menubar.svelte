@@ -7,6 +7,7 @@
 	import ImagePlus from 'lucide-svelte/icons/image-plus';
 	import Keyboard from 'lucide-svelte/icons/keyboard';
 	import Redo2 from 'lucide-svelte/icons/redo-2';
+	import KeyRound from 'lucide-svelte/icons/key-round';
 	import Settings from 'lucide-svelte/icons/settings';
 	import Trash2 from 'lucide-svelte/icons/trash-2';
 	import Undo2 from 'lucide-svelte/icons/undo-2';
@@ -189,6 +190,9 @@
 			onclick={() => session.editor.deleteLayer()}
 		>
 			<Trash2 size={17} />
+		</button>
+		<button type="button" class="btn-icon" aria-label="API keys for image generation" title="API keys" onclick={() => (session.dialog = 'keys')}>
+			<KeyRound size={17} />
 		</button>
 		<button type="button" class="btn-icon" aria-label="Editor settings" title="Settings" onclick={() => (session.dialog = 'settings')}>
 			<Settings size={17} />

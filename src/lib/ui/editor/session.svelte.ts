@@ -18,7 +18,10 @@ import type {
 	ModelsResponse,
 	WorkspaceRecord
 } from '../../api/contract';
+import { loadKeys, type StoredKeys } from '../../api/byok';
+import { api } from '../../api/client';
 import { ROUTES } from '../../api/contract';
+import { routeFor, type ProviderStatusResponse, type Route, type Workflow } from '../../api/providers';
 import { WorkspaceSaver, type SaveStatus } from '../../api/save';
 import { Editor } from '../../engine/Editor';
 import { GenerationManager, type JobInfo, type PromptParams } from '../../engine/actions';
@@ -29,7 +32,7 @@ import type { Character, Rect, Tool } from '../../engine/types';
 import { getFaceDetector } from '../../ml/face';
 
 export type RightTab = 'prompt' | 'page' | 'layouts' | 'layer';
-export type EditorDialog = null | 'export' | 'conflict' | 'help' | 'settings' | 'confirm';
+export type EditorDialog = null | 'export' | 'conflict' | 'help' | 'settings' | 'confirm' | 'keys';
 
 export interface Toast extends Notice {
 	id: number;
@@ -92,6 +95,10 @@ export class EditorSession {
 	/** Set when the user should type into the text box of the selected text layer. */
 	focusTextRequest = $state(0);
 
+	/** What the server can draw with, and the user's own keys (from this browser). */
+	providerStatus = $state<ProviderStatusResponse | null>(null);
+	keys = $state<StoredKeys>(loadKeys());
+
 	presets = $state<ComicPreset[]>([]);
 	libraryCharacters = $state<Character[]>([]);
 
@@ -143,6 +150,26 @@ export class EditorSession {
 			}
 		});
 		this.sync();
+		void this.loadProviderStatus();
+	}
+
+	async loadProviderStatus(): Promise<void> {
+		try {
+			this.providerStatus = await api.providerStatus();
+		} catch {
+			// Older server without the route: the editor works as before.
+		}
+	}
+
+	/** The API keys dialog saved: pick up the new keys. */
+	keysChanged(): void {
+		this.keys = loadKeys();
+	}
+
+	/** Who will draw a workflow with the current keys, or null before the server has answered. */
+	routeFor(workflow: Workflow): Route | { error: string } | null {
+		if (!this.providerStatus) return null;
+		return routeFor(workflow, { provider: this.keys.provider, keys: this.keys.keys }, this.providerStatus);
 	}
 
 	get isComic(): boolean {

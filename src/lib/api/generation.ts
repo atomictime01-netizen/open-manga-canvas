@@ -6,6 +6,7 @@
  * If the stream breaks after the server has charged for the job, the result is fetched from the
  * recovery route so a paid picture is never lost.
  */
+import { keyHeaders } from './byok';
 import { failureFromResponse } from './client';
 import {
 	COST_HEADER,
@@ -291,7 +292,7 @@ export async function runGeneration(route: string, body: unknown, handlers: Stre
 	try {
 		res = await doFetch(route, {
 			method: 'POST',
-			headers: { 'content-type': 'application/json', accept: 'application/x-ndjson, application/json' },
+			headers: { 'content-type': 'application/json', accept: 'application/x-ndjson, application/json', ...keyHeaders() },
 			credentials: 'same-origin',
 			body: JSON.stringify(body),
 			signal: controller.signal

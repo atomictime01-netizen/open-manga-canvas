@@ -5,12 +5,14 @@
 	 */
 	import { onMount } from 'svelte';
 	import BookmarkPlus from 'lucide-svelte/icons/bookmark-plus';
+	import KeyRound from 'lucide-svelte/icons/key-round';
 	import Plus from 'lucide-svelte/icons/plus';
 	import Sparkles from 'lucide-svelte/icons/sparkles';
 	import Trash2 from 'lucide-svelte/icons/trash-2';
 	import X from 'lucide-svelte/icons/x';
 	import { api } from '../../../api/client';
 	import type { ModelFamily, ModelInfo, SavedPrompt } from '../../../api/contract';
+	import { providerName } from '../../../api/providers';
 	import { GENERATION_SIZES } from '../../../engine/constants';
 	import { getEditorSession } from '../session.svelte';
 	import ImageThumb from '../shell/ImageThumb.svelte';
@@ -196,6 +198,19 @@
 		})
 	);
 	const canGenerate = $derived(!!model && session.prompt.prompt.trim().length > 0);
+
+	/* ----- who draws ----- */
+
+	const route = $derived(session.routeFor('txt2img'));
+	const ownKey = $derived(!!route && !('error' in route) && route.billing === 'user');
+	const drawer = $derived.by(() => {
+		if (!route) return null;
+		if ('error' in route) return { text: route.error, tone: 'text-danger', action: 'API keys' };
+		if (route.provider === 'placeholder') return { text: 'Placeholder pictures. Add an API key to generate real images.', tone: 'text-warn', action: 'Add key' };
+		const name = providerName(route.provider);
+		if (route.billing === 'user') return { text: `Drawn by ${name} with your key. ${name} bills you directly.`, tone: 'text-muted', action: 'Change' };
+		return { text: `Drawn by ${name} on this server's account.`, tone: 'text-muted', action: 'Use my key' };
+	});
 
 	async function generate(): Promise<void> {
 		if (starting) return;
@@ -516,15 +531,28 @@
 				{targetName ? `Goes into ${targetName}` : 'Adds a new layer'}
 			</span>
 			<span class="shrink-0 text-muted tabular-nums">
-				About <span class="font-semibold text-fg">{formatCredits(cost)}</span>
-				{cost === 1 ? 'credit' : 'credits'}
+				{#if ownKey}
+					<span class="font-semibold text-fg">0</span> credits
+				{:else}
+					About <span class="font-semibold text-fg">{formatCredits(cost)}</span>
+					{cost === 1 ? 'credit' : 'credits'}
+				{/if}
 			</span>
 		</div>
 		<button type="button" class="btn btn-primary w-full" disabled={!canGenerate || starting} title="Generate (G, or Ctrl+Enter in the prompt)" onclick={generate}>
 			<Sparkles size={16} />
 			Generate
 		</button>
-		{#if model && session.credits < cost}
+		{#if drawer}
+			<p class="mt-2 flex items-center gap-1.5 text-xs {drawer.tone}">
+				<KeyRound size={13} class="shrink-0" />
+				<span class="min-w-0 flex-1">{drawer.text}</span>
+				<button type="button" class="shrink-0 rounded underline underline-offset-2 hover:text-fg" onclick={() => (session.dialog = 'keys')}>
+					{drawer.action}
+				</button>
+			</p>
+		{/if}
+		{#if model && !ownKey && session.credits < cost}
 			<p class="mt-2 text-xs text-warn">
 				You have {formatCredits(session.credits)} credits left.
 				<a href="/dashboard/billing" target="_blank" rel="noopener" class="rounded underline underline-offset-2 hover:text-fg">Get more</a>

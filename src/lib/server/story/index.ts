@@ -7,7 +7,7 @@ import { debitCredits, refundDebit, settleDebit } from '../credits';
 import { fail } from '../errors';
 import { FIXED_COSTS } from '../models';
 import { moderate } from '../moderation';
-import { llmPlannerFromEnv } from './llm';
+import { llmPlannerFromEnv, StoryPlannerError, userKeyPlanner } from './llm';
 import { localPlanner } from './local';
 import type { StoryPlanner } from './types';
 
@@ -49,6 +49,11 @@ export const storyRequestSchema = z.object({
 	readingOrder: z.enum(['LEFT_TO_RIGHT', 'RIGHT_TO_LEFT']).optional()
 }) satisfies z.ZodType<StoryRequest, unknown>;
 
+/** The user's own Anthropic key from the request, when they sent one and personal keys are allowed. */
+export function userStoryPlanner(key: string | undefined): StoryPlanner | null {
+	return key ? userKeyPlanner(key) : null;
+}
+
 /** Claude when ANTHROPIC_API_KEY is set, otherwise the built-in planner. */
 export function getStoryPlanner(): StoryPlanner {
 	return llmPlannerFromEnv() ?? localPlanner;
@@ -58,12 +63,19 @@ export function getStoryPlanner(): StoryPlanner {
  * Plan a page for a user. Blocked text is refused before any charge; if planning fails the
  * fee is returned.
  */
-export async function planStory(userId: string, request: StoryRequest, planner: StoryPlanner = getStoryPlanner(), signal?: AbortSignal): Promise<StoryResponse> {
+export async function planStory(
+	userId: string,
+	request: StoryRequest,
+	planner: StoryPlanner = getStoryPlanner(),
+	signal?: AbortSignal,
+	options: { userKey?: boolean } = {}
+): Promise<StoryResponse> {
 	const verdict = await moderate(request.story, request.basePrompt, ...(request.panelDescriptions ?? []));
 	if (!verdict.ok) fail(400, 'blocked', verdict.reason);
 
-	const cost = FIXED_COSTS.story;
-	const debit = await debitCredits(userId, cost, 'Story planning');
+	// On the user's own Anthropic key the planning is free here: Anthropic bills the user.
+	const cost = options.userKey ? 0 : FIXED_COSTS.story;
+	const debit = await debitCredits(userId, cost, options.userKey ? 'Story planning · your Anthropic key' : 'Story planning');
 	try {
 		const panels = await planner.plan(request, signal);
 		// Nobody is waiting for the answer any more: do not charge for it.
@@ -74,6 +86,7 @@ export async function planStory(userId: string, request: StoryRequest, planner: 
 		return { panels, cost };
 	} catch (error) {
 		await refundDebit(debit.id, 'Refund');
+		if (error instanceof StoryPlannerError) fail(502, 'story_failed', error.message, { refunded: true });
 		console.error('[openmangacanvas] story planning failed:', error);
 		fail(502, 'story_failed', 'The story could not be planned. Your credits were returned.', { refunded: true });
 	}

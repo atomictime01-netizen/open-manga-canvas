@@ -13,7 +13,9 @@ import { startJob, type JobSpec } from './jobs';
 import { FIXED_COSTS, findModel } from './models';
 import { moderate } from './moderation';
 import { assemblePrompt } from './prompt';
-import type { JobOp } from './providers';
+import { providerName, type BringYourOwnKeys } from '../api/providers';
+import { providerForRoute, type JobOp } from './providers';
+import { readUserKeys, resolveRoute, workflowOf, type ResolvedRoute } from './providers/keys';
 
 /* ---------- request shapes ---------- */
 
@@ -264,6 +266,24 @@ async function buildSpec(op: JobOp, userId: string, event: RequestEvent): Promis
 }
 
 /**
+ * Choose the service that draws the job and who pays for it. With the user's own key the job
+ * costs no in-app credits (the service bills the user directly); the history line says whose
+ * key paid.
+ */
+export function routeSpec(spec: JobSpec, byok: BringYourOwnKeys | null): ResolvedRoute {
+	const workflow = workflowOf(spec.input.op, { controlType: spec.input.controlType, mode: spec.input.mode });
+	const route = resolveRoute(workflow, byok);
+	spec.provider ??= providerForRoute(route);
+	if (route.billing === 'user') {
+		spec.cost = 0;
+		spec.description = `${spec.description} · your ${providerName(route.provider)} key`;
+	} else if (route.billing === 'server' && route.provider !== 'http') {
+		spec.description = `${spec.description} · ${providerName(route.provider)}`;
+	}
+	return route;
+}
+
+/**
  * Handle one generation request. Replies at once with a newline-delimited JSON stream; the
  * job itself is detached and finishes even when the browser disconnects.
  * Errors before the charge (400, 402, 404, 429) are plain JSON `ApiError` replies.
@@ -271,6 +291,7 @@ async function buildSpec(op: JobOp, userId: string, event: RequestEvent): Promis
 export async function handleGeneration(event: RequestEvent, op: JobOp): Promise<Response> {
 	const user = requireUser(event);
 	const spec = await buildSpec(op, user.id, event);
+	routeSpec(spec, readUserKeys(event));
 	const job = await startJob(spec);
 	return new Response(job.stream, {
 		headers: {

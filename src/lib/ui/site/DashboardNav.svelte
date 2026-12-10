@@ -4,6 +4,7 @@
 	import Coins from 'lucide-svelte/icons/coins';
 	import CreditCard from 'lucide-svelte/icons/credit-card';
 	import Images from 'lucide-svelte/icons/images';
+	import KeyRound from 'lucide-svelte/icons/key-round';
 	import LayoutGrid from 'lucide-svelte/icons/layout-grid';
 	import LogOut from 'lucide-svelte/icons/log-out';
 	import Menu from 'lucide-svelte/icons/menu';
@@ -28,6 +29,7 @@
 		{ href: '/dashboard/gallery', label: 'Gallery', icon: Images },
 		{ href: '/dashboard/characters', label: 'Characters', icon: Users },
 		{ href: '/dashboard/presets', label: 'Style presets', icon: Palette },
+		{ href: '/dashboard/api-keys', label: 'API keys', icon: KeyRound },
 		{ href: '/dashboard/billing', label: 'Billing', icon: CreditCard }
 	];
 

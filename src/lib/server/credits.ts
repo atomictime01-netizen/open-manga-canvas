@@ -47,9 +47,11 @@ export async function grantCredits(
  * Charge `cost` credits as a pending row. The balance check and the write happen in one
  * queued step, so two requests cannot both spend the last credits.
  * Throws a 402 `insufficient_credits` ApiFailure when the balance is too low.
+ * A cost of 0 records a free row: a job paid with the user's own API key still gets a ledger id
+ * and a line in the credit history.
  */
 export async function debitCredits(userId: string, cost: number, description: string): Promise<LedgerRecord> {
-	if (!Number.isFinite(cost) || cost <= 0) throw new RangeError('A charge must be positive');
+	if (!Number.isFinite(cost) || cost < 0) throw new RangeError('A charge cannot be negative');
 	const amount = Math.ceil(cost);
 	return getStore().ledger.mutate((rows) => {
 		const balance = balanceOf(rows.values(), userId);
@@ -92,6 +94,8 @@ export async function refundDebit(debitId: string, reason = 'Refund'): Promise<b
 		const row = rows.get(debitId);
 		if (!row || row.kind !== 'debit' || row.status !== 'pending') return false;
 		rows.set(debitId, { ...row, status: 'refunded' });
+		// A free row (own API key) has nothing to give back.
+		if (row.amount === 0) return true;
 		const refund: LedgerRecord = {
 			id: newId(),
 			userId: row.userId,

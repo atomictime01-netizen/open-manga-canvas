@@ -33,7 +33,9 @@ export const ROUTES = {
 	comicPreset: (id: string) => `/api/comic-presets/${id}`,
 	prompts: '/api/prompts',
 	prompt: (id: string) => `/api/prompts/${id}`,
-	checkout: '/api/billing/checkout'
+	checkout: '/api/billing/checkout',
+	providers: '/api/providers',
+	providerCheck: '/api/providers/check'
 } as const;
 
 /** Header carrying the real charge of a generation request. */

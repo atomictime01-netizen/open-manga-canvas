@@ -5,6 +5,7 @@
 	import ConflictDialog from './ConflictDialog.svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import HelpDialog from './HelpDialog.svelte';
+	import KeysDialog from './KeysDialog.svelte';
 	import SettingsDialog from './SettingsDialog.svelte';
 
 	const session = getEditorSession();
@@ -20,4 +21,6 @@
 	<HelpDialog />
 {:else if session.dialog === 'settings'}
 	<SettingsDialog />
+{:else if session.dialog === 'keys'}
+	<KeysDialog />
 {/if}

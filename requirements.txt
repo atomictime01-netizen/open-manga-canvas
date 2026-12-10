@@ -1,0 +1,77 @@
+# OpenMangaCanvas: what you need to generate real images
+#
+# This is a Node.js app (dependencies live in package.json; install them with `npm ci`).
+# This file lists the API keys instead. Every line is a comment, so `pip install -r
+# requirements.txt` does nothing harmful if someone runs it by habit.
+#
+# Runtime: Node.js 22 or newer (uses AbortSignal.any, process.loadEnvFile and fetch).
+#
+# --------------------------------------------------------------------------------------------
+# No key at all
+# --------------------------------------------------------------------------------------------
+# The app runs. Pictures are placeholder storyboard frames drawn on the server, and the story
+# planner is a built-in rule-based one. This is how the public demo on Render runs.
+#
+# --------------------------------------------------------------------------------------------
+# Image services: one key is enough. Add any of them in either place:
+#   - in the browser: Editor > key icon, or Dashboard > API keys. The user pays the service,
+#     and no in-app credits are taken;
+#   - on the server: in .env or the host's environment. The operator pays the service, and
+#     users spend in-app credits.
+# --------------------------------------------------------------------------------------------
+#
+# REPLICATE_API_TOKEN   Replicate. Key starts with r8_. https://replicate.com/account/api-tokens
+#                       Runs every workflow: text to image, pose to character, sketch to image,
+#                       image to image, inpaint, erase, edit by instruction, background
+#                       removal and replacement, upscale.
+#
+# FAL_KEY               fal.ai. Key looks like <id>:<secret>. https://fal.ai/dashboard/keys
+#                       Runs every workflow.
+#
+# STABILITY_API_KEY     Stability AI. Key starts with sk-. https://platform.stability.ai/account/keys
+#                       Runs every workflow. Pose to character is approximate (structure guide,
+#                       no true pose control).
+#
+# OPENAI_API_KEY        OpenAI (GPT Image). Key starts with sk-. https://platform.openai.com/api-keys
+#                       Text to image, image to image, inpaint, erase, edit by instruction,
+#                       background replacement, pose and sketch (as reference pictures).
+#                       No upscale or background removal. The organisation may have to be
+#                       verified by OpenAI before GPT Image models can be used.
+#
+# Models each service uses by default (checked 2026-12-10; swap any with OMC_MODEL_*):
+#
+#   Workflow           Replicate                          fal.ai                          Stability AI (v2beta)          OpenAI
+#   Text to image      flux-schnell / flux-dev /          fal-ai/flux/schnell,            generate/core (style preset),  gpt-image-2.5-sunburst
+#                      flux-1.1-pro / nano-banana-3       fal-ai/flux/dev                 generate/sd3 (SD 3.5 Large)
+#   + references       flux-2-pro / nano-banana-3         fal-ai/flux-2-pro/edit          (not used)                     images/edits
+#   Pose to character  lucataco/sdxl-controlnet-openpose  fal-ai/z-image/turbo/controlnet control/structure              images/edits + skeleton
+#   Sketch to image    flux-kontext-pro                   fal-ai/z-image/turbo/controlnet control/sketch                 images/edits + sketch
+#   Image to image     flux-dev (prompt_strength)         fal-ai/flux/dev/image-to-image  generate/sd3 image-to-image    images/edits
+#   Inpaint            flux-fill-pro                      fal-ai/flux-pro/v1/fill         edit/inpaint                   images/edits + alpha mask
+#   Erase              bria/eraser                        fal-ai/bria/eraser              edit/erase                     images/edits + alpha mask
+#   Edit (instruction) flux-kontext-pro                   fal-ai/flux-pro/kontext         generate/sd3 image-to-image    images/edits
+#   Remove background  bria/remove-background             fal-ai/birefnet/v2              edit/remove-background         -
+#   Replace background flux-kontext-pro                   fal-ai/flux-pro/kontext         replace-background-and-relight images/edits
+#   Upscale 2x / 4x    nightmareai/real-esrgan            fal-ai/esrgan                   upscale/fast                   -
+#
+# --------------------------------------------------------------------------------------------
+# Story to page planning (optional)
+# --------------------------------------------------------------------------------------------
+#
+# ANTHROPIC_API_KEY     Anthropic (Claude). Key starts with sk-ant-.
+#                       https://console.anthropic.com/settings/keys
+#                       Plans panels, prompts and dialogue from a story. Without it the
+#                       built-in planner is used.
+#
+# --------------------------------------------------------------------------------------------
+# Server switches (optional)
+# --------------------------------------------------------------------------------------------
+#
+# OMC_IMAGE_PROVIDER    replicate | fal | stability | openai | http | placeholder
+#                       Which service draws when a user brings no key. Default: the first
+#                       service above that has a server key, else placeholder.
+# OMC_ALLOW_USER_KEYS   Set to 0 to ignore keys sent from browsers. Default: allowed.
+# OMC_MODEL_<SERVICE>_<WORKFLOW>
+#                       Swap the model a workflow uses, e.g.
+#                       OMC_MODEL_REPLICATE_TXT2IMG=black-forest-labs/flux-1.1-pro
+#                       See .env.example for the full list and the defaults.

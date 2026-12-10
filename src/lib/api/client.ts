@@ -27,6 +27,8 @@ import {
 	type WorkspaceRecord,
 	type WorkspaceSummary
 } from './contract';
+import { keyHeaders } from './byok';
+import type { ProviderCheckRequest, ProviderCheckResponse, ProviderStatusResponse, ServiceId } from './providers';
 
 /** A reply that was not 2xx, or a request that never got a reply (status 0). */
 export class ApiFailure extends Error {
@@ -57,6 +59,8 @@ export interface RequestOptions {
 	fetch?: typeof fetch;
 	/** Abort after this many milliseconds. */
 	timeoutMs?: number;
+	/** Send the user's own API keys (story planning and key checks only). */
+	keys?: boolean;
 }
 
 const DEFAULT_MESSAGES: Record<number, string> = {
@@ -115,7 +119,7 @@ function withTimeout(signal: AbortSignal | undefined, timeoutMs: number | undefi
 async function request<T>(method: string, url: string, body: unknown, opts: RequestOptions = {}): Promise<T> {
 	const doFetch = opts.fetch ?? fetch;
 	const t = withTimeout(opts.signal, opts.timeoutMs);
-	const init: RequestInit = { method, headers: { accept: 'application/json' }, credentials: 'same-origin' };
+	const init: RequestInit = { method, headers: { accept: 'application/json', ...(opts.keys ? keyHeaders() : {}) }, credentials: 'same-origin' };
 	if (body !== undefined) {
 		init.body = JSON.stringify(body);
 		(init.headers as Record<string, string>)['content-type'] = 'application/json';
@@ -216,6 +220,11 @@ export const api = {
 	/* ----- credits and catalogue ----- */
 
 	credits: (opts?: RequestOptions) => request<CreditsResponse>('GET', ROUTES.credits, undefined, opts),
+	/** Which image services the server has keys for (never the keys). */
+	providerStatus: (opts?: RequestOptions) => request<ProviderStatusResponse>('GET', ROUTES.providers, undefined, opts),
+	/** Try the browser's key for one service with a free, read-only call. */
+	checkProviderKey: (service: ServiceId, opts?: RequestOptions) =>
+		request<ProviderCheckResponse>('POST', ROUTES.providerCheck, { service } satisfies ProviderCheckRequest, { timeoutMs: 20_000, ...opts, keys: true }),
 	creditHistory: (opts?: RequestOptions) => request<CreditHistoryResponse>('GET', ROUTES.creditHistory, undefined, opts),
 	models: (opts?: RequestOptions) => request<ModelsResponse>('GET', ROUTES.models, undefined, opts),
 
